@@ -164,9 +164,9 @@ export function App() {
     }
   }, [theme]);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, duration = 2200) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 2200);
+    setTimeout(() => setToast(null), duration);
   };
 
   const filteredEntries = useMemo(() => {
@@ -201,33 +201,49 @@ export function App() {
     return groups;
   }, [filteredEntries]);
 
-  const handleCreate = (newEntry: DiaryEntry) => {
+  const handleCreate = async (newEntry: DiaryEntry) => {
     setEntries((prev) => {
       const next = [newEntry, ...prev];
       if (!isSupabaseConfigured) void pushRemoteEntries(next);
       return next;
     });
-    if (isSupabaseConfigured && user) {
-      void upsertCloudEntry(newEntry, user.id);
-    }
     setIsComposing(false);
-    showToast('已记下这一刻');
+
+    if (isSupabaseConfigured && user) {
+      try {
+        await upsertCloudEntry(newEntry, user.id);
+        showToast('已保存到云端');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '保存失败';
+        showToast(`云端保存失败：${msg}`, 5000);
+      }
+    } else {
+      showToast('已记下这一刻');
+    }
   };
 
-  const handleUpdate = (updated: DiaryEntry) => {
+  const handleUpdate = async (updated: DiaryEntry) => {
     setEntries((prev) => {
       const next = prev.map((item) => (item.id === updated.id ? updated : item));
       if (!isSupabaseConfigured) void pushRemoteEntries(next);
       return next;
     });
-    if (isSupabaseConfigured && user) {
-      void upsertCloudEntry(updated, user.id);
-    }
     setSelectedEntry(updated);
-    showToast('已更新日记');
+
+    if (isSupabaseConfigured && user) {
+      try {
+        await upsertCloudEntry(updated, user.id);
+        showToast('已更新到云端');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '更新失败';
+        showToast(`云端更新失败：${msg}`, 5000);
+      }
+    } else {
+      showToast('已更新日记');
+    }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     const target = entries.find((item) => item.id === id);
     if (target?.media && target.media.length > 0) {
       void deleteMediaFiles(target.media.map((m) => m.path ?? m.id));
@@ -237,11 +253,19 @@ export function App() {
       if (!isSupabaseConfigured) void pushRemoteEntries(next);
       return next;
     });
-    if (isSupabaseConfigured) {
-      void deleteCloudEntry(id);
-    }
     setSelectedEntry(null);
-    showToast('已删除');
+
+    if (isSupabaseConfigured) {
+      try {
+        await deleteCloudEntry(id);
+        showToast('已删除');
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '删除失败';
+        showToast(`云端删除失败：${msg}`, 5000);
+      }
+    } else {
+      showToast('已删除');
+    }
   };
 
   const handleSignOut = async () => {
