@@ -44,7 +44,7 @@ export async function upsertCloudEntry(
   entry: DiaryEntry,
   userId: string
 ): Promise<void> {
-  if (!supabase) return;
+  if (!supabase) throw new Error('Supabase 未配置，请检查 Vercel 环境变量');
   const { error } = await supabase.from('entries').upsert({
     id: entry.id,
     user_id: userId,

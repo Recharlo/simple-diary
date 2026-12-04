@@ -215,22 +215,27 @@ export function App() {
   }, [filteredEntries]);
 
   const handleCreate = async (newEntry: DiaryEntry) => {
+    if (!isSupabaseConfigured) {
+      showToast('云端未配置：请在 Vercel 设置 Supabase 环境变量后重新部署', 7000);
+      return;
+    }
+    if (!user) {
+      showToast('登录状态已失效，请重新登录后保存', 6000);
+      return;
+    }
+
     setEntries((prev) => {
       const next = [newEntry, ...prev];
-      if (!isSupabaseConfigured) void pushRemoteEntries(next);
       return next;
     });
-    setIsComposing(false);
 
-    if (isSupabaseConfigured && user) {
-      try {
-        await upsertCloudEntry(newEntry, user.id);
-        showToast('已保存到云端');
-      } catch (err) {
-        showToast(`云端保存失败：${getErrorMessage(err, '保存失败')}`, 6000);
-      }
-    } else {
-      showToast('已记下这一刻');
+    try {
+      await upsertCloudEntry(newEntry, user.id);
+      setIsComposing(false);
+      showToast('已保存到云端');
+    } catch (err) {
+      setEntries((prev) => prev.filter((entry) => entry.id !== newEntry.id));
+      showToast(`云端保存失败：${getErrorMessage(err, '保存失败')}`, 8000);
     }
   };
 
