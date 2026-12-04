@@ -36,6 +36,19 @@ import { CalendarInsightsView } from './components/CalendarInsightsView';
 
 type ActiveTab = 'timeline' | 'calendar';
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error) return err.message;
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'message' in err &&
+    typeof (err as { message: unknown }).message === 'string'
+  ) {
+    return (err as { message: string }).message;
+  }
+  return fallback;
+}
+
 export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(!isSupabaseConfigured);
@@ -214,8 +227,7 @@ export function App() {
         await upsertCloudEntry(newEntry, user.id);
         showToast('已保存到云端');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : '保存失败';
-        showToast(`云端保存失败：${msg}`, 5000);
+        showToast(`云端保存失败：${getErrorMessage(err, '保存失败')}`, 6000);
       }
     } else {
       showToast('已记下这一刻');
@@ -235,8 +247,7 @@ export function App() {
         await upsertCloudEntry(updated, user.id);
         showToast('已更新到云端');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : '更新失败';
-        showToast(`云端更新失败：${msg}`, 5000);
+        showToast(`云端更新失败：${getErrorMessage(err, '更新失败')}`, 6000);
       }
     } else {
       showToast('已更新日记');
@@ -260,8 +271,7 @@ export function App() {
         await deleteCloudEntry(id);
         showToast('已删除');
       } catch (err) {
-        const msg = err instanceof Error ? err.message : '删除失败';
-        showToast(`云端删除失败：${msg}`, 5000);
+        showToast(`云端删除失败：${getErrorMessage(err, '删除失败')}`, 6000);
       }
     } else {
       showToast('已删除');
